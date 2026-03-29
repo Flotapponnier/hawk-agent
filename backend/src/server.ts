@@ -23,7 +23,8 @@ import os from 'os';
 const PORT = parseInt(process.env.BACKEND_API_PORT || '18795', 10);
 const PREFIX = '/backend-api/claude-code';
 const CLAUDE_BIN = process.env.CLAUDE_BIN || 'claude';
-// API key forwarded to the Claude Code CLI process (ANTHROPIC_API_KEY or equivalent)
+// Note: Claude CLI uses your logged-in Claude Code subscription (no API key needed)
+// Only set ANTHROPIC_API_KEY if you want to override with a specific API key
 const API_KEY = process.env.ANTHROPIC_API_KEY || process.env.CLAUDE_API_KEY || '';
 const SESSIONS_DIR = path.join(os.homedir(), '.claude', 'sessions');
 
@@ -271,7 +272,8 @@ async function runClaude(
   return new Promise((resolve) => {
     const env: NodeJS.ProcessEnv = {
       ...process.env,
-      ANTHROPIC_API_KEY: API_KEY,
+      // Only override ANTHROPIC_API_KEY if explicitly set, otherwise use Claude Code session
+      ...(API_KEY && { ANTHROPIC_API_KEY: API_KEY }),
       NO_COLOR: '1',
       TERM: 'dumb',
     };
@@ -705,7 +707,12 @@ app.post(`${PREFIX}/session/send-stream`, async (req: Request, res: Response) =>
 
   session.stats.lastActivity = new Date().toISOString();
 
-  const env: NodeJS.ProcessEnv = { ...process.env, ANTHROPIC_API_KEY: API_KEY, NO_COLOR: '1', TERM: 'dumb' };
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    ...(API_KEY && { ANTHROPIC_API_KEY: API_KEY }),
+    NO_COLOR: '1',
+    TERM: 'dumb'
+  };
   const proc = spawn(CLAUDE_BIN, args, { 
     cwd: session.config.cwd, 
     env,
